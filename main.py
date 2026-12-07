@@ -7,6 +7,22 @@ This program copies it to the output directory the grader provides and
 refuses to finish if the copy breaks the competition's limits: at most
 1 MiB, at most 1024 by 1024 pixels, a whole PNG file. Standard library
 only, no network, no randomness: repeated runs write identical bytes.
+
+How the checks are meant to pass, step by step:
+  - the bundled image is read once and kept in memory as `source`;
+  - png_size reads the width and height out of the IHDR chunk, so a
+    file that is not a PNG at all is rejected before anything is
+    written;
+  - png_complete walks the chunk list and insists on an IEND trailer
+    at the very end, so a truncated file cannot slip through;
+  - the byte count and both side lengths are checked against the
+    competition caps before the output directory is even created;
+  - after the copy, the written file is read back and its sha256 is
+    compared with the bundled bytes, so a short write fails loudly
+    instead of handing the grader a corrupt image.
+Nothing here imports anything beyond the standard library, and nothing
+depends on the clock, the network, or the filesystem beyond the two
+paths named above, which is why two runs always write the same bytes.
 """
 
 import hashlib

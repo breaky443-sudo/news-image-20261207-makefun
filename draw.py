@@ -27,6 +27,29 @@ SERIF_B = "/usr/share/fonts/truetype/dejavu/DejaVuSerif-Bold.ttf"
 SANS = "/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf"
 SANS_B = "/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf"
 
+# Page grid, all coordinates in pixels from the top-left corner.
+# The page is 1024 x 1024 with a 36 px margin on both sides, so every
+# text column lives between x=36 and x=988. The vertical budget is:
+#   masthead  title baseline 26, first rule at y=100, dateline at 110,
+#             second rule at 140
+#   hero      kicker at 156, headline right below it, scene 6 px under
+#             the headline and 80 px tall, body copy, rule 10 px under
+#             the copy, then a 22 px gap before the next row
+#   middle    two columns with a 24 px gutter; each scene is 64 px tall
+#             and sits 4 px under its headline; the row ends at the
+#             taller column plus 12 px, then a 14 px gap
+#   lower     Meta chart 596 px wide on the left, chess panel on the
+#             right; Meta chart 96 px tall, chess scene 80 px tall
+#   footer    rule at 928, "ALSO IN THE NEWS" at 940, folio line at
+#             H-20; nothing but the footer is drawn below y=924
+# The palette is paper, ink, faint grey, red for kickers, blue for the
+# older bars, gold unused by the current page but kept for later
+# editions. Headlines are DejaVu Serif Bold, kickers and labels are
+# DejaVu Sans Bold, body copy is DejaVu Serif at 15-19 px.
+# The notes above are the contract for the next edition: if a story
+# moves, only the y values in this block and the matching build()
+# offsets need to change, and the footer must stay below y=924.
+
 
 def font(path, size):
     return ImageFont.truetype(path, size)
@@ -60,6 +83,23 @@ def para(draw, x, y, width, text, fnt, fill=INK, leading=None):
 
 def rule(draw, x0, y, x1, width=2, fill=INK):
     draw.line([(x0, y), (x1, y)], fill=fill, width=width)
+
+
+def plaque(draw, x, bottom, text, size=30):
+    """A small dark plaque with a light number on it.
+
+    `x` is the plaque's left edge and `bottom` its bottom edge. The
+    plaque is 40 px tall: the number sits 38 px above the bottom edge
+    and 12 px in from the left, with 12 px of spare room on the right
+    plus the text width, so the number looks centred inside the dark
+    block. Used for the "38" of the 38th government on the hero scene;
+    other numbered plaques on later pages can reuse it as-is.
+    """
+    lab = font(SERIF_B, size)
+    tw = draw.textlength(text, font=lab)
+    draw.rectangle([x, bottom - 40, x + tw + 24, bottom - 4],
+                   fill=(20, 20, 20))
+    draw.text((x + 12, bottom - 38), text, font=lab, fill=(240, 238, 232))
 
 
 def kicker(draw, x, y, text, fill=RED):
@@ -120,12 +160,7 @@ def hero_scene(draw, box):
     draw.polygon([(sx, sy + 8), (sx - 8, sy - 6), (sx + 8, sy - 6)],
                  outline=(0, 56, 184), width=2)
     # the number 38: the 38th government, on a small plaque
-    lab = font(SERIF_B, 30)
-    txt = "38"
-    tw = draw.textlength(txt, font=lab)
-    draw.rectangle([x0 + 200, gy - 40, x0 + 200 + tw + 24, gy - 4],
-                   fill=(20, 20, 20))
-    draw.text((x0 + 212, gy - 38), txt, font=lab, fill=(240, 238, 232))
+    plaque(draw, x0 + 200, gy, "38")
 
 
 def gaza_scene(draw, box):
